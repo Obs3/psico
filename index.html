@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Studio del Dott. Marco</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🛋️</text></svg>" />
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- HUD -->
+    <div id="hud">
+      <div class="hud-left">
+        <span class="hud-title">🛋️ Studio del Dott. Marco</span>
+        <span id="session-name-display" class="session-name-display"></span>
+      </div>
+      <div class="hud-right">
+        <span class="hud-controls">WASD: muoviti | <strong>E</strong>: interagisci</span>
+        <button id="sessions-btn" class="hud-btn" title="Gestisci sedute">📋</button>
+        <button id="voice-settings-btn" class="hud-btn" title="Impostazioni voce">🔊</button>
+      </div>
+    </div>
+
+    <!-- Main layout -->
+    <div id="main-layout">
+      <!-- ROOM -->
+      <div id="room-panel">
+        <canvas id="room-canvas"></canvas>
+        <div id="interaction-hint" class="hidden">Premi <strong>E</strong> per interagire</div>
+        <div class="room-label">STUDIO DI PSICOLOGIA</div>
+      </div>
+
+      <!-- CHAT -->
+      <div id="chat-panel">
+        <div id="messages" class="messages-container">
+          <div class="message therapist">
+            <div class="message-avatar">🧑‍⚕️</div>
+            <div class="message-bubble">
+              <p>Benvenuto. Sono il Dott. Marco. Prego, accomodati.</p>
+              <p>Qui puoi esplorare, suonare, disegnare o parlare. Le tue sedute verranno salvate automaticamente.</p>
+              <span class="message-time">00:00</span>
+            </div>
+          </div>
+        </div>
+        <div id="input-area">
+          <div class="input-wrapper">
+            <button id="mic-btn" class="icon-btn mic-btn" title="Parla (Speech-to-Text)">🎤</button>
+            <textarea id="user-input" placeholder="Scrivi o parla..." rows="1"></textarea>
+            <button id="send-btn" class="icon-btn send-btn" title="Invia">➤</button>
+          </div>
+          <div class="input-options">
+            <label class="voice-toggle">
+              <input type="checkbox" id="voice-response" checked />
+              <span>🔊 Voce</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SESSIONS MODAL -->
+    <div id="sessions-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>📋 Le tue Sedute</h2>
+          <button class="close-modal-btn">&times;</button>
+        </div>
+        <div class="sessions-body">
+          <div class="sessions-actions">
+            <button id="new-session-btn" class="action-btn">➕ Nuova seduta</button>
+            <button id="save-session-btn" class="action-btn">💾 Salva questa seduta</button>
+          </div>
+          <div id="sessions-list" class="sessions-list">
+            <p class="sessions-empty">Nessuna seduta salvata.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PIANO MODAL -->
+    <div id="piano-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>🎹 Pianoforte</h2>
+          <button class="close-modal-btn">&times;</button>
+        </div>
+        <div class="piano-body">
+          <div class="piano-keys" id="piano-keys"></div>
+          <div class="piano-controls">
+            <button id="piano-play-btn" class="action-btn">🎵 Riproduci</button>
+            <button id="piano-clear-btn" class="action-btn secondary">🗑️ Cancella</button>
+          </div>
+          <div class="piano-record">
+            <span>🎶 Note: <span id="piano-note-count">0</span></span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DRAWING MODAL -->
+    <div id="drawing-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>📖 Libro dei Disegni & Appunti</h2>
+          <button class="close-modal-btn">&times;</button>
+        </div>
+        <div class="drawing-body">
+          <div class="drawing-tabs">
+            <button class="drawing-tab active" data-tab="notes">📝 Appunti</button>
+            <button class="drawing-tab" data-tab="draw">🎨 Disegna</button>
+          </div>
+          <div class="drawing-tab-content active" id="notes-tab">
+            <textarea id="notes-textarea" placeholder="Scrivi qui i tuoi pensieri..."></textarea>
+            <button id="notes-save-btn" class="action-btn">💾 Salva e condividi</button>
+          </div>
+          <div class="drawing-tab-content" id="draw-tab">
+            <canvas id="draw-canvas"></canvas>
+            <div class="draw-tools">
+              <input type="color" id="draw-color" value="#5c3a1e" />
+              <input type="range" id="draw-size" min="2" max="20" value="4" />
+              <button id="draw-clear-btn" class="action-btn secondary">🗑️ Cancella</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DOCUMENT MODAL -->
+    <div id="doc-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>📄 Consegna Documenti</h2>
+          <button class="close-modal-btn">&times;</button>
+        </div>
+        <div class="doc-body">
+          <p style="color:var(--text-light);font-size:0.85rem;">Condividi documenti con il Dott. Marco come contesto per la seduta.</p>
+          <div class="doc-tabs">
+            <button class="doc-tab active" data-doctab="paste">📋 Incolla testo</button>
+            <button class="doc-tab" data-doctab="file">📁 Carica file</button>
+          </div>
+          <div class="doc-tab-content active" id="doctab-paste">
+            <textarea id="doc-textarea" placeholder="Incolla qui chat Gemini, trascrizioni, appunti..."></textarea>
+          </div>
+          <div class="doc-tab-content" id="doctab-file">
+            <div class="doc-actions">
+              <label for="doc-file-input">📂 Scegli file (.txt, .md, .json)</label>
+              <input type="file" id="doc-file-input" accept=".txt,.md,.json,.log">
+            </div>
+            <div id="doc-file-preview" class="doc-preview">Nessun file selezionato.</div>
+          </div>
+          <div class="doc-actions" style="margin-top:12px;">
+            <button id="doc-send-btn" class="action-btn">📤 Invia al Dottore</button>
+            <button id="doc-cancel-btn" class="action-btn secondary">Annulla</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOICE MODAL -->
+    <div id="voice-modal" class="modal hidden">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2>🔊 Impostazioni Voce</h2>
+          <button class="close-modal-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="setting-group">
+            <label for="voice-select">Voce:</label>
+            <select id="voice-select"></select>
+          </div>
+          <div class="setting-group">
+            <label>Velocità: <span id="rate-value">1.0</span></label>
+            <input type="range" id="rate-slider" min="0.5" max="2.0" step="0.1" value="1.0" />
+          </div>
+          <div class="setting-group">
+            <label>Tono: <span id="pitch-value">1.0</span></label>
+            <input type="range" id="pitch-slider" min="0.5" max="2.0" step="0.1" value="1.0" />
+          </div>
+          <button id="test-voice-btn" class="action-btn">🔊 Prova voce</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div id="loading-overlay" class="hidden">
+      <div class="loading-spinner">
+        <div class="spinner"></div>
+        <p>Il Dottore sta riflettendo...</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
